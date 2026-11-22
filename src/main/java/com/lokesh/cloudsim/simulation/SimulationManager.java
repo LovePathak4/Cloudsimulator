@@ -4,6 +4,8 @@ import com.lokesh.cloudsim.broker.BrokerManager;
 import com.lokesh.cloudsim.cloudlet.CloudletManager;
 import com.lokesh.cloudsim.datacenter.DatacenterManager;
 import com.lokesh.cloudsim.host.HostManager;
+import com.lokesh.cloudsim.metrics.CloudletExecutionRecord;
+import com.lokesh.cloudsim.metrics.DetailedSimulationResult;
 import com.lokesh.cloudsim.metrics.MetricsManager;
 import com.lokesh.cloudsim.metrics.SimulationResult;
 import com.lokesh.cloudsim.scheduler.Scheduler;
@@ -21,6 +23,10 @@ import java.util.Map;
 public class SimulationManager {
 
     public SimulationResult run(Scheduler scheduler) {
+        return runDetailed(scheduler).summary();
+    }
+
+    public DetailedSimulationResult runDetailed(Scheduler scheduler) {
 
         CloudSimPlus simulation =
                 new CloudSimPlus();
@@ -159,10 +165,26 @@ public class SimulationManager {
         // METRICS
         // ==========================================
 
-        return new MetricsManager().calculate(
+        SimulationResult summary = new MetricsManager().calculate(
                 scheduler.getName(),
                 finished,
                 vms
         );
+
+        List<CloudletExecutionRecord> details = finished.stream()
+                .sorted((a, b) -> Long.compare(a.getId(), b.getId()))
+                .map(c -> new CloudletExecutionRecord(
+                        c.getId(),
+                        c.getVm() != null ? c.getVm().getId() : -1,
+                        c.getLength(),
+                        c.getStartTime(),
+                        c.getFinishTime(),
+                        c.getTotalExecutionTime(),
+                        Math.max(0.0, c.getStartTime()),
+                        c.getFinishTime()
+                ))
+                .toList();
+
+        return new DetailedSimulationResult(summary, details);
     }
 }
