@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Resource Scheduling Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Cloud Resource Scheduling Simulator</h1>
+        <p class="brand-subtitle">CloudSim Plus &bull; FCFS &bull; Round Robin &bull; SJF &bull; LJF</p>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <div class="status-indicator">
+        <span class="pulse-dot"></span>
+        <span id="last-updated">Ready</span>
+      </div>
+      <button id="btn-config" class="btn btn-secondary" title="View Datacenter & Workload Topology">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+          <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+          <line x1="6" y1="6" x2="6.01" y2="6"></line>
+          <line x1="6" y1="18" x2="6.01" y2="18"></line>
+        </svg>
+        Topology
+      </button>
+      <button id="btn-run" class="btn btn-primary">
+        <svg id="run-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span id="run-text">Run Simulation</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Quick KPI Highlights -->
+    <section class="kpi-grid">
+      <div class="kpi-card" id="kpi-makespan">
+        <div class="kpi-header">
+          <span class="kpi-label">Lowest Makespan</span>
+          <span class="kpi-badge" id="badge-makespan">-</span>
+        </div>
+        <div class="kpi-value" id="val-makespan">-- <span class="unit">s</span></div>
+        <p class="kpi-caption" id="caption-makespan">Total simulation completion time</p>
+      </div>
+
+      <div class="kpi-card" id="kpi-wait">
+        <div class="kpi-header">
+          <span class="kpi-label">Lowest Avg Wait Time</span>
+          <span class="kpi-badge" id="badge-wait">-</span>
+        </div>
+        <div class="kpi-value" id="val-wait">-- <span class="unit">s</span></div>
+        <p class="kpi-caption" id="caption-wait">Average queue delay before execution</p>
+      </div>
+
+      <div class="kpi-card" id="kpi-turnaround">
+        <div class="kpi-header">
+          <span class="kpi-label">Lowest Avg Turnaround</span>
+          <span class="kpi-badge" id="badge-turnaround">-</span>
+        </div>
+        <div class="kpi-value" id="val-turnaround">-- <span class="unit">s</span></div>
+        <p class="kpi-caption" id="caption-turnaround">Wait time + execution duration</p>
+      </div>
+
+      <div class="kpi-card" id="kpi-util">
+        <div class="kpi-header">
+          <span class="kpi-label">Highest VM Utilization</span>
+          <span class="kpi-badge" id="badge-util">-</span>
+        </div>
+        <div class="kpi-value" id="val-util">-- <span class="unit">%</span></div>
+        <p class="kpi-caption" id="caption-util">Aggregate virtual machine CPU efficiency</p>
+      </div>
+    </section>
+
+    <!-- Algorithm Comparison Table -->
+    <section class="card section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Algorithm Benchmark Comparison</h2>
+          <p class="section-desc">Deterministic 20-cloudlet workload across 4 virtual machines in 2 datacenter hosts</p>
+        </div>
+        <div class="export-group">
+          <button id="btn-export-json" class="btn btn-sm btn-ghost">Export JSON</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table" id="comparison-table">
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Tasks</th>
+              <th>Makespan (s)</th>
+              <th>Avg Wait (s)</th>
+              <th>Avg Turnaround (s)</th>
+              <th>Avg Execution (s)</th>
+              <th>Throughput (task/s)</th>
+              <th>VM Utilization (%)</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-tbody">
+            <tr>
+              <td colspan="8" class="text-center py-4">Loading simulation data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Visual Performance Charts -->
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <div class="chart-header">
+          <h3>Makespan vs Average Waiting Time</h3>
+          <span class="chart-tag">Lower is better</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-makespan-wait"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-header">
+          <h3>Turnaround Time vs Execution Time</h3>
+          <span class="chart-tag">Lower is better</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-turnaround-exec"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-header">
+          <h3>VM Utilization Rate (%)</h3>
+          <span class="chart-tag">Higher is better</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-utilization"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-header">
+          <h3>Task Throughput (Cloudlets / Sec)</h3>
+          <span class="chart-tag">Higher is better</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-throughput"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive VM Gantt / Timeline -->
+    <section class="card section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Virtual Machine Schedule Timeline (Gantt)</h2>
+          <p class="section-desc">Visual execution breakdown showing cloudlet allocation and run windows per VM</p>
+        </div>
+        <div class="algo-tabs" id="timeline-tabs">
+          <button class="tab-btn active" data-algo="FCFS">FCFS</button>
+          <button class="tab-btn" data-algo="Round Robin">Round Robin</button>
+          <button class="tab-btn" data-algo="SJF">SJF</button>
+          <button class="tab-btn" data-algo="LJF">LJF</button>
+        </div>
+      </div>
+
+      <div class="gantt-legend" id="gantt-legend">
+        <!-- Legend populated dynamically -->
+      </div>
+
+      <div class="gantt-container" id="gantt-container">
+        <!-- Gantt rows populated by JS -->
+      </div>
+    </section>
+
+    <!-- Detailed Cloudlet Execution Records -->
+    <section class="card section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Cloudlet Execution Audit Log</h2>
+          <p class="section-desc">Per-task timeline, waiting duration, and assigned host VM</p>
+        </div>
+        <div class="filter-controls">
+          <div class="select-wrapper">
+            <select id="filter-algo" class="select-input">
+              <option value="FCFS">Algorithm: FCFS</option>
+              <option value="Round Robin">Algorithm: Round Robin</option>
+              <option value="SJF">Algorithm: SJF</option>
+              <option value="LJF">Algorithm: LJF</option>
+            </select>
+          </div>
+          <div class="select-wrapper">
+            <select id="filter-vm" class="select-input">
+              <option value="ALL">All Virtual Machines</option>
+              <option value="0">VM 0</option>
+              <option value="1">VM 1</option>
+              <option value="2">VM 2</option>
+              <option value="3">VM 3</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="cloudlets-table">
+          <thead>
+            <tr>
+              <th>Cloudlet ID</th>
+              <th>Assigned VM</th>
+              <th>Length (MI)</th>
+              <th>Start Time (s)</th>
+              <th>Finish Time (s)</th>
+              <th>Execution Time (s)</th>
+              <th>Waiting Time (s)</th>
+              <th>Turnaround Time (s)</th>
+            </tr>
+          </thead>
+          <tbody id="cloudlets-tbody">
+            <!-- Rows dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Algorithm Information Cards -->
+    <section class="algo-info-grid">
+      <div class="card info-card">
+        <h4>First-Come, First-Served (FCFS)</h4>
+        <p>Allocates tasks in the exact sequential order of submission to the VM currently estimated to be least loaded. Simple, deterministic, and avoids job starvation.</p>
+      </div>
+      <div class="card info-card">
+        <h4>Round Robin</h4>
+        <p>Distributes tasks cyclically across available VMs in index order <code>(i % VM_COUNT)</code>. Ensures balanced task volume across VMs without estimating load.</p>
+      </div>
+      <div class="card info-card">
+        <h4>Shortest Job First (SJF)</h4>
+        <p>Prioritizes smaller cloudlets first before scheduling onto least-loaded VMs. Typically reduces waiting time for smaller workloads and accelerates task turnaround.</p>
+      </div>
+      <div class="card info-card">
+        <h4>Longest Job First (LJF)</h4>
+        <p>Prioritizes the heaviest compute tasks first. In multi-processor scheduling (LPT rule), placing heavy jobs early balances the tail workload and minimizes overall makespan.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Topology & Config Modal -->
+  <div class="modal-backdrop" id="config-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Datacenter Topology & Workload Config</h3>
+        <button id="modal-close" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <div class="topology-grid">
+          <div class="topo-box">
+            <h4>Datacenter Hosts</h4>
+            <ul id="topo-hosts">
+              <li>Hosts: <strong>2</strong></li>
+              <li>PEs per Host: <strong>4</strong> (Total 8 cores)</li>
+              <li>MIPS per PE: <strong>1,000 MIPS</strong></li>
+              <li>Host RAM: <strong>16,384 MB (16 GB)</strong></li>
+              <li>Host Bandwidth: <strong>20,000 Mbps</strong></li>
+              <li>Host Storage: <strong>1,000,000 MB</strong></li>
+            </ul>
+          </div>
+          <div class="topo-box">
+            <h4>Virtual Machines</h4>
+            <ul id="topo-vms">
+              <li>VM Count: <strong>4</strong> (2 per Host)</li>
+              <li>VM PEs: <strong>2 PEs</strong></li>
+              <li>VM MIPS: <strong>1,000 MIPS</strong></li>
+              <li>VM RAM: <strong>4,096 MB (4 GB)</strong></li>
+              <li>VM Bandwidth: <strong>2,000 Mbps</strong></li>
+              <li>VM Scheduler: <strong>SpaceShared</strong></li>
+            </ul>
+          </div>
+        </div>
+        <div class="topo-cloudlets">
+          <h4>Workload Cloudlets (20 tasks)</h4>
+          <p class="text-muted">Deterministic lengths (MI):</p>
+          <div class="cloudlet-pills" id="cloudlet-pills">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>Cloud Resource Scheduling Simulator &bull; Built with CloudSim Plus & Java 24</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
