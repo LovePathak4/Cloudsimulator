@@ -15,7 +15,7 @@ A Java-based cloud scheduling simulator built with **CloudSim Plus**. It models 
 
 | Benchmark Comparison | Gantt Timeline |
 |---|---|
-| ![Benchmark](docs/images/benchmark.png) | ![Gantt](docs/images/gantt.png) |
+| ![Benchmark](docs/images/benchmark.png.png) | ![Gantt](docs/images/gantt.png) |
 
 | Performance Charts | Execution Audit Log |
 |---|---|
